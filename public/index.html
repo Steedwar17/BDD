@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Distributed DB Node</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ══ HEADER ══════════════════════════════════════════════════════════ -->
+<header>
+  <div class="header-icon">
+    <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+      <path d="M7.5 1.5L13 4.5V10.5L7.5 13.5L2 10.5V4.5L7.5 1.5Z"
+            stroke="rgba(255,255,255,0.9)" stroke-width="1.2" fill="none"/>
+      <circle cx="7.5" cy="7.5" r="1.8" fill="rgba(255,255,255,0.85)"/>
+    </svg>
+  </div>
+  <h1>Distributed DB</h1>
+  <span class="node-badge" id="headerNodeId">loading…</span>
+  <div style="margin-left:auto;display:flex;align-items:center;gap:7px;">
+    <div class="live-dot" id="liveDot"></div>
+    <span style="font-size:11px;font-weight:500;color:#4a5a7a;letter-spacing:0.6px;text-transform:uppercase">Live</span>
+  </div>
+</header>
+
+<div class="page-body">
+
+  <!-- ══ LOCAL NODE ══════════════════════════════════════════════════════ -->
+  <div class="panel" id="localPanel">
+
+    <div class="panel-title">
+      <span class="dot"></span>
+      Local Node
+      <span class="node-badge" id="localNodeId" style="margin-left:2px;font-size:10px">…</span>
+    </div>
+
+    <!-- Add record -->
+    <div class="card">
+      <div class="card-header">New Record</div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="field">
+            <label>Name *</label>
+            <input id="localName" placeholder="e.g. temperature" />
+          </div>
+          <div class="field">
+            <label>Value</label>
+            <input id="localValue" placeholder="e.g. 23.5" />
+          </div>
+          <button class="btn btn-primary" onclick="localCreate()">
+            <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="5.5" y1="1" x2="5.5" y2="10"/><line x1="1" y1="5.5" x2="10" y2="5.5"/></svg>
+            Add
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Local records table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Value</th><th>Updated</th><th></th></tr>
+        </thead>
+        <tbody id="localTable">
+          <tr><td colspan="5" class="empty-msg">No records yet</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /localPanel -->
+
+  <!-- ══ REMOTE NODE ══════════════════════════════════════════════════════ -->
+  <div class="panel" id="remotePanel">
+
+    <div class="panel-title">
+      <span class="dot"></span>
+      Remote Node
+      <span id="remoteNodeBadge" class="node-badge" style="margin-left:2px;font-size:10px;display:none">…</span>
+    </div>
+
+    <!-- Connection card -->
+    <div class="card">
+      <div class="card-header">
+        <span>Connection</span>
+        <span id="statusBadge" class="status-badge disconnected">● Disconnected</span>
+      </div>
+      <div class="card-body" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="connect-row">
+          <div class="field" style="flex:1">
+            <label>WebSocket URL</label>
+            <input id="remoteUrl"
+                   placeholder="wss://abc.ngrok-free.app  or  ws://localhost:3001"
+                   onkeydown="if(event.key==='Enter')toggleConnect()" />
+          </div>
+          <button class="btn btn-success" id="connectBtn" onclick="toggleConnect()">Connect</button>
+        </div>
+        <p style="font-size:11px;color:#aaa;line-height:1.5;">
+          Ngrok HTTPS URLs are converted to
+          <code style="font-family:'Geist Mono',monospace;color:#22c55e;background:rgba(34,197,94,0.09);padding:1px 5px;border-radius:4px;">wss://</code>
+          automatically.
+        </p>
+      </div>
+    </div>
+
+    <!-- Write to remote -->
+    <div class="card" id="remoteWriteCard" style="opacity:0.4;pointer-events:none;">
+      <div class="card-header">Write to Remote</div>
+      <div class="card-body">
+        <div class="form-row">
+          <div class="field">
+            <label>Name *</label>
+            <input id="remoteName" placeholder="name" />
+          </div>
+          <div class="field">
+            <label>Value</label>
+            <input id="remoteValue" placeholder="value" />
+          </div>
+          <button class="btn btn-success" onclick="remoteWrite()">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Remote records toolbar -->
+    <div class="remote-toolbar">
+      <span class="remote-toolbar-label">Remote Records</span>
+      <button class="btn btn-ghost btn-sm" id="readBtn" disabled onclick="remoteRead()">↺ Refresh</button>
+    </div>
+
+    <!-- Remote records table -->
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>ID</th><th>Name</th><th>Value</th><th>Updated</th><th></th></tr>
+        </thead>
+        <tbody id="remoteTable">
+          <tr><td colspan="5" class="empty-msg">Not connected</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+  </div><!-- /remotePanel -->
+
+  <!-- ══ ACTIVITY LOG ══════════════════════════════════════════════════════ -->
+  <div class="log-footer">
+    <div class="log-header">
+      <span>Activity Log</span>
+      <button class="btn btn-ghost btn-sm" onclick="clearLog()">Clear</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+</div><!-- /page-body -->
+
+<!-- ══ EDIT MODAL — local ════════════════════════════════════════════════ -->
+<div class="modal-backdrop" id="editModal">
+  <div class="modal">
+    <h2>Edit Record</h2>
+    <input type="hidden" id="editId" />
+    <div class="field">
+      <label>Name *</label>
+      <input id="editName" />
+    </div>
+    <div class="field">
+      <label>Value</label>
+      <input id="editValue" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeEditModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="localUpdate()">Save Changes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ EDIT MODAL — remote ══════════════════════════════════════════════ -->
+<div class="modal-backdrop" id="remoteEditModal">
+  <div class="modal">
+    <h2>Edit Remote Record</h2>
+    <input type="hidden" id="remoteEditId" />
+    <div class="field">
+      <label>Name *</label>
+      <input id="remoteEditName" />
+    </div>
+    <div class="field">
+      <label>Value</label>
+      <input id="remoteEditValue" />
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeRemoteEditModal()">Cancel</button>
+      <button class="btn btn-success" onclick="remoteUpdate()">Save to Remote</button>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+
+<!-- ══ ANIMATION PATCHES ══
+     Adds row-enter / row-exit / row-flash animations on top of app.js
+     without modifying any existing function. Patches are additive only.
+══════════════════════════════════════════════════════════════════════ -->
+<script>
+(function () {
+
+  /* ── Animate newly prepended rows ── */
+  const _orig_prependLocalRow = window.prependLocalRow;
+  if (typeof _orig_prependLocalRow === 'function') {
+    window.prependLocalRow = function (record) {
+      _orig_prependLocalRow(record);
+      const tr = document.querySelector('#localTable tr[data-id="' + record.id + '"]');
+      if (tr) { tr.classList.remove('highlight'); tr.classList.add('row-enter'); }
+    };
+  }
+
+  /* ── Animate deleted rows (local) ── */
+  const _orig_localDelete = window.localDelete;
+  if (typeof _orig_localDelete === 'function') {
+    window.localDelete = async function (id) {
+      if (!confirm('Delete this record?')) return;
+      const tr = document.querySelector('#localTable tr[data-id="' + id + '"]');
+      if (tr) {
+        tr.classList.add('row-exit');
+        await new Promise(r => setTimeout(r, 310));
+      }
+      // call original but skip its confirm (already confirmed)
+      const _c = window.confirm;
+      window.confirm = () => true;
+      await _orig_localDelete(id);
+      window.confirm = _c;
+    };
+  }
+
+  /* ── Animate updated rows (flash) ── */
+  const _orig_localUpdate = window.localUpdate;
+  if (typeof _orig_localUpdate === 'function') {
+    window.localUpdate = async function () {
+      const id = document.getElementById('editId').value;
+      await _orig_localUpdate();
+      const tr = document.querySelector('#localTable tr[data-id="' + id + '"]');
+      if (tr) {
+        tr.classList.remove('row-flash');
+        void tr.offsetWidth;
+        tr.classList.add('row-flash');
+      }
+    };
+  }
+
+  /* ── Animate remote deleted rows ── */
+  const _orig_remoteDelete = window.remoteDelete;
+  if (typeof _orig_remoteDelete === 'function') {
+    window.remoteDelete = function (id) {
+      if (!confirm('Delete this record on the remote node?')) return;
+      const tr = document.querySelector('#remoteTable tr[data-id="' + id + '"]');
+      if (tr) tr.classList.add('row-exit');
+      const _c = window.confirm;
+      window.confirm = () => true;
+      _orig_remoteDelete(id);
+      window.confirm = _c;
+    };
+  }
+
+  /* ── Animate rows added to remote table via renderRemoteTable ── */
+  const _orig_renderRemoteTable = window.renderRemoteTable;
+  if (typeof _orig_renderRemoteTable === 'function') {
+    window.renderRemoteTable = function (records) {
+      _orig_renderRemoteTable(records);
+      document.querySelectorAll('#remoteTable tr[data-id]').forEach((tr, i) => {
+        tr.style.animationDelay = (i * 0.04) + 's';
+        tr.classList.add('row-enter');
+      });
+    };
+  }
+
+})();
+</script>
+
+</body>
+</html>
